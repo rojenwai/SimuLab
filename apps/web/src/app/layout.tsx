@@ -8,8 +8,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="h-full antialiased">{children}</body>
+    // Extensions commonly stamp attributes onto <html> and <body> before React
+    // hydrates (theme scripts, `cz-shortcut-listen`, and friends). Suppressing
+    // here covers those two elements; everything interactive is client-only.
+    <html lang="en" suppressHydrationWarning>
+      <body className="h-full antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

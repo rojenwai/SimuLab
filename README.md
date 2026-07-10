@@ -226,6 +226,19 @@ Scoped out deliberately, in favour of depth:
   with the DSL (natural language → rules), and needs an API key.
 - **A true script sandbox.** See the note above: the current guard is not a security boundary.
 
+## A note on hydration
+
+The studio is loaded client-side only (`next/dynamic` with `ssr: false`); the server prerenders just
+a splash. Nothing here benefits from SSR — there is no content to index, and the first meaningful
+paint is a simulation that cannot exist before the worker boots.
+
+The other reason is defensive. Browser extensions (password managers, form fillers) stamp attributes
+such as `fdprocessedid` onto `<button>` and `<input>` elements *after* the server HTML arrives and
+*before* React hydrates. React then diffs the mutated DOM against its own render and reports a
+mismatch it "won't patch up". `suppressHydrationWarning` cannot fix that — it covers one element's
+own attributes and text, not a subtree of buttons. Prerendering no interactive tree does. The build
+output is checked for this: zero `<button>` elements reach the server HTML.
+
 ## A note on module specifiers
 
 Relative imports inside `packages/` are extensionless (`./store`, not `./store.js`). The ESM-correct
