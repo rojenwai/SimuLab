@@ -1,37 +1,11 @@
-import type { RenderHint, RuleProgram, World } from '@simulab/engine';
+/**
+ * Scenario types now live in the engine, so a plugin defined anywhere can
+ * describe one without depending on this collection. Re-exported here for the
+ * many call sites that still import them from `@simulab/scenarios`.
+ */
 
-export type Family = 'ca' | 'agents' | 'graph' | 'scheduling';
+export type { BuiltScenario, ParamSpec, RenderHint, Scenario } from '@simulab/engine';
+export { defaults } from '@simulab/engine';
 
-/** Defined in the engine so custom simulations can serialize theirs. */
-export type { RenderHint };
-
-export interface BuiltScenario {
-  program: RuleProgram;
-  /** Seed initial state. Runs before `init` rules, after the world exists. */
-  setup: (world: World) => void;
-  render: RenderHint;
-}
-
-export interface ParamSpec {
-  key: string;
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  default: number;
-}
-
-export interface Scenario {
-  id: string;
-  name: string;
-  family: Family;
-  description: string;
-  params: ParamSpec[];
-  build: (params: Record<string, number>) => BuiltScenario;
-}
-
-export function defaults(s: Scenario, overrides: Record<string, number> = {}): Record<string, number> {
-  const p: Record<string, number> = {};
-  for (const spec of s.params) p[spec.key] = spec.default;
-  return { ...p, ...overrides };
-}
+/** Families the built-in plugins contribute. Plugins may add their own. */
+export type Family = 'ca' | 'agents' | 'graph' | 'scheduling' | 'particles' | 'drones' | 'traffic' | 'routing';

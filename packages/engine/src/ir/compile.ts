@@ -11,7 +11,7 @@
  */
 
 import type { Component } from '../store';
-import type { NeighborQuery } from '../topology';
+import type { NeighborQuery, RayHit, Vec2 } from '../topology';
 import type { Action, Expr, LValue, NeighborQueryIR, SetExpr } from './types';
 import type { World } from '../world';
 
@@ -92,7 +92,92 @@ export class Compiler {
 
       case 'reduce':
         return this.compileReduce(e);
+
+      case 'dist':
+        return this.compileDist(e);
+
+      case 'nearest':
+        return this.compileNearest(e);
+
+      case 'raycast':
+        return this.compileRaycast(e);
     }
+  }
+
+  // ------------------------------------------------------------ spatial queries
+
+  private compileDist(e: Extract<Expr, { k: 'dist' }>): NumFn {
+    const topo = this.world.topology;
+    const a = this.compileExpr(e.a);
+    const b = this.compileExpr(e.b);
+    const pa: Vec2 = { x: 0, y: 0 };
+    const pb: Vec2 = { x: 0, y: 0 };
+
+    return (c) => {
+      if (!topo.position(a(c) | 0, pa) || !topo.position(b(c) | 0, pb)) return -1;
+      return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+    };
+  }
+
+  private compileNearest(e: Extract<Expr, { k: 'nearest' }>): NumFn {
+    const topo = this.world.topology;
+    const radius = this.compileExpr(e.r);
+    const pred = e.pred ? this.compileExpr(e.pred) : null;
+    const scratch: number[] = [];
+    const self: Vec2 = { x: 0, y: 0 };
+    const at: Vec2 = { x: 0, y: 0 };
+
+    return (c) => {
+      if (!topo.position(c.self, self)) return -1;
+      const n = topo.withinRadiusAt(self.x, self.y, radius(c), scratch, c.self);
+
+      const savedOther = c.other;
+      let best = -1;
+      let bestD = Infinity;
+      for (let i = 0; i < n; i++) {
+        const o = scratch[i];
+        c.other = o;
+        if (pred && !pred(c)) continue;
+        if (!topo.position(o, at)) continue;
+        const d = Math.hypot(at.x - self.x, at.y - self.y);
+        // Strict `<` keeps the lowest id on exact ties; scratch is ascending.
+        if (d < bestD) {
+          bestD = d;
+          best = o;
+        }
+      }
+      c.other = savedOther;
+      return best;
+    };
+  }
+
+  private compileRaycast(e: Extract<Expr, { k: 'raycast' }>): NumFn {
+    const topo = this.world.topology;
+    const dx = this.compileExpr(e.dx);
+    const dy = this.compileExpr(e.dy);
+    const maxDist = this.compileExpr(e.maxDist);
+    const blocked = this.compileExpr(e.blocked);
+    const wantEntity = e.ret === 'entity';
+
+    const origin: Vec2 = { x: 0, y: 0 };
+    const hit: RayHit = { entity: -1, dist: 0 };
+
+    return (c) => {
+      if (!topo.position(c.self, origin)) return wantEntity ? -1 : 0;
+      const max = maxDist(c);
+
+      // `blocked` reads `other`, so bind it per candidate and restore after.
+      const savedOther = c.other;
+      const test = (entity: number): boolean => {
+        c.other = entity;
+        return blocked(c) !== 0;
+      };
+
+      topo.raycast(origin.x, origin.y, dx(c), dy(c), max, test, hit);
+      c.other = savedOther;
+
+      return wantEntity ? hit.entity : hit.dist;
+    };
   }
 
   private compileRef(scope: string, name: string): NumFn {
@@ -395,7 +480,10 @@ export class Compiler {
           for (let i = 0; i < keys.length; i++) init[keys[i]] = vals[i](c);
           const id = world.store.spawn(init, world.tick);
           c.locals['@spawned'] = id;
-          if (id >= 0) world.metrics.spawns++;
+          if (id >= 0) {
+            world.metrics.spawns++;
+            if (world.bus.has('spawn')) world.bus.emit('spawn', { entity: id, tick: world.tick });
+          }
         };
       }
 
@@ -406,6 +494,7 @@ export class Compiler {
           if (id >= 0 && world.store.alive[id]) {
             world.store.destroy(id);
             world.metrics.destroys++;
+            if (world.bus.has('destroy')) world.bus.emit('destroy', { entity: id, tick: world.tick });
           }
         };
       }
@@ -422,8 +511,10 @@ export class Compiler {
             locals = {};
             for (let i = 0; i < pk.length; i++) locals[pk[i]] = pv[i](c);
           }
-          world.events.push(name, target ? target(c) | 0 : c.self, at ? at(c) : world.time, locals);
+          const when = at ? at(c) : world.time;
+          world.events.push(name, target ? target(c) | 0 : c.self, when, locals);
           world.metrics.eventsEmitted++;
+          if (world.bus.has('emit')) world.bus.emit('emit', { event: name, at: when, tick: world.tick });
         };
       }
 
@@ -461,7 +552,10 @@ export class Compiler {
       }
 
       case 'halt':
-        return () => { world.done = true; };
+        return () => {
+          world.done = true;
+          if (world.bus.has('halt')) world.bus.emit('halt', { tick: world.tick, reason: 'rule' });
+        };
     }
   }
 

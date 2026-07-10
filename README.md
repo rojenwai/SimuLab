@@ -19,6 +19,49 @@ npm run api:test      # 24 tests
 
 MIT licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Docker, no Rust.
 
+## Plugin architecture
+
+`packages/engine` imports **no simulation and no renderer**. A family declares everything it needs in
+one object and hands it to `registerPlugin`:
+
+```ts
+registerPlugin({
+  id: 'drone-swarm',
+  name: 'Drone Swarm',
+  topologies: [myTopologyFactory],   // new "who are my neighbours?" implementations
+  renderers:  [myRenderer],          // new ways to draw
+  scenarios:  [droneSwarm],          // parameterised simulations
+});
+```
+
+The two former hardcoded switches — `buildTopology()` in `world.ts` and `drawFrame()`'s
+`switch (hint.kind)` — are now registry lookups. Grid, Space, Graph and Null register themselves the
+same way a stranger's plugin does; they get no privilege the core withholds.
+
+Renderers need a canvas, and the engine runs in a worker with no DOM. So the engine never types them:
+it hands them to a *sink* that `@simulab/render` installs on the main thread. In the worker no sink
+exists and renderers are ignored, which is why one plugin module can be imported on both sides.
+
+`packages/engine/tests/plugin.test.ts` defines a **ring topology inside the test file**, registers it,
+and drives it with an ordinary rule through the real compiler and scheduler. That is the claim, made
+falsifiable.
+
+Eight plugins ship: Cellular Automata, Agent-Based, Graph Algorithms, Scheduling, Particle Physics,
+Drone Swarm, Traffic, Network Routing. The last four were added without one line changing in
+`packages/engine/src`.
+
+## Not breaking the old simulations
+
+`packages/scenarios/tests/golden.test.ts` pins the exact state hash of every simulation, captured
+*before* the refactor. A state hash covers every live component value, the globals, the arrays, the
+clock and the RNG position — so one bit of behavioural drift anywhere fails the test. Conway's Game
+of Life produces the same hash today that it did before the engine was rebuilt around it.
+
+Exactly one hash changed, deliberately, and the reason is recorded in the file: `buildGridGraph`
+skipped an RNG draw for unweighted graphs, so BFS got a *different maze* from Dijkstra at the same
+seed — and seed 7 walled BFS's source in, leaving it to visit one node. All three graph searches now
+share a maze per seed, which is what you want when comparing them.
+
 ## The idea
 
 Nothing in the engine knows what "Conway's Game of Life" or "Dijkstra" is. Both are rule sets over
@@ -33,6 +76,20 @@ is what lets the CPU scheduler pick from its ready queue without any special sup
 **Two schedulers.** Tick-based (fixed `dt`, sweep every entity) and discrete-event (pop the next
 `(time, sequence)` event). Neither emulates the other: 100k cells as 100k events per tick would be
 pathological, and a graph search on a fixed timestep wastes most ticks.
+
+**Spatial queries are capabilities, not features.** A topology may declare `position()`,
+`withinRadiusAt()` and `raycast()`. From those the IR gets `distance`, `within`, `nearest` and
+`raycast` — and a *grid cell* answers them exactly as a drone does, because both can say where they
+are. A topology that cannot must say so loudly rather than return a plausible wrong number.
+
+**Movement and physics are macros, not IR.** `integrate`, `clearForces`, `gravity`, `drag`,
+`springTo`, `seek`, `flee`, `clampSpeed`, `bounceBounds`, `wrapBounds` each return `Action[]` built
+from existing nodes. The compiler gained nothing. Neither would yours.
+
+**The event bus is not the event queue.** `EventQueue` is simulation-time and drives the model;
+`EventBus` is wall-clock and drives instrumentation. Listeners are strictly observers — attaching an
+analytics recorder cannot change a run, and there is a test that proves the state hash is identical
+with and without one.
 
 The payoff falls out of the second one. **The event heap _is_ Dijkstra's priority queue.** A rule
 emits `settle` at `time = tentative distance`; popping in time order settles nodes in distance
@@ -147,19 +204,23 @@ That is what makes Life correct without any ordering discipline in the rules.
 ## Layout
 
 ```
-packages/engine       headless, zero DOM deps
+packages/engine       headless, zero DOM deps, imports no simulation
+  registry.ts         the extension seam
+  plugin.ts           SimulationPlugin + registerPlugin + renderer sink
   store.ts            SoA typed arrays, double buffering, generational lifecycle
-  topology.ts         grid / spatial hash / graph CSR / all
+  topology.ts         Grid / Space / Graph / Null + capabilities + registry
   events.ts           binary min-heap keyed by (time, sequence)
-  ir/types.ts         the canonical rule IR
-  ir/builder.ts       fluent constructors
+  bus.ts              observability events; listeners cannot perturb a run
+  analytics.ts        rewind-aware series, built on the bus
+  physics.ts          movement primitives (macros over the IR)
+  ir/types.ts         the canonical rule IR (incl. distance / nearest / raycast)
   ir/compile.ts       IR -> closures
-  world.ts            both schedulers
+  world.ts            both schedulers; topology from the registry
   timetravel.ts       keyframes + deterministic replay
   analysis.ts         static analysis over the IR
-  setup.ts            declarative world seeding (serializable)
   dsl.ts              authoring source -> CustomSpec data
-packages/scenarios    14 scenarios + 8 editor templates, all pure IR
+packages/render       renderer registry: grid / agents / graph / timeline
+packages/scenarios    8 plugins, 21 scenarios, 8 editor templates — all pure IR
 apps/web              Next.js UI; engine runs in a Web Worker
   src/sim/host.ts     command protocol, testable without a browser
 apps/api              FastAPI + SQLite gallery

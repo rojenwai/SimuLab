@@ -4,6 +4,7 @@
     "baseUrl": ".",
     "paths": {
       "@simulab/engine": ["packages/engine/src/index.ts"],
+      "@simulab/render": ["packages/render/src/index.ts"],
       "@simulab/scenarios": ["packages/scenarios/src/index.ts"]
     }
   },

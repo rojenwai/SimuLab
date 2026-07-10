@@ -1,23 +1,25 @@
-import { World } from '@simulab/engine';
-import { caScenarios } from './ca';
-import { agentScenarios } from './agents';
-import { graphScenarios } from './graph';
-import { schedulingScenarios } from './scheduling';
-import { defaults, type BuiltScenario, type Scenario } from './types';
+import { World, allScenarios, defaults, instantiateCustom, type Scenario } from '@simulab/engine';
+import { registerBuiltins } from './plugins';
+import type { BuiltScenario } from './types';
+
+// Registering on import keeps the worker and the main thread in step: both
+// import this module, and `registerBuiltins` is idempotent.
+registerBuiltins();
 
 export * from './types';
+export * from './plugins';
 export * from './templates';
 export * from './ca';
 export * from './agents';
 export * from './graph';
 export * from './scheduling';
+export * from './particles';
+export * from './drones';
+export * from './traffic';
+export * from './routing';
 
-export const scenarios: Scenario[] = [
-  ...caScenarios,
-  ...agentScenarios,
-  ...graphScenarios,
-  ...schedulingScenarios,
-];
+/** Every scenario contributed by every registered plugin. */
+export const scenarios: Scenario[] = allScenarios();
 
 export const scenarioById = new Map(scenarios.map((s) => [s.id, s]));
 
@@ -42,3 +44,5 @@ export function instantiate(idOrScenario: string | Scenario, overrides: Record<s
   world.runInit();
   return { scenario, built, world };
 }
+
+export { defaults, instantiateCustom };

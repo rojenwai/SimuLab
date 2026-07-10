@@ -10,8 +10,8 @@
  * structured-clone moves comfortably at 60fps.
  */
 
-import type { CustomSpec, Diagnostic, Metrics } from '@simulab/engine';
-import type { RenderHint } from '@simulab/scenarios';
+import type { CustomSpec, Diagnostic, Metrics, RenderHint } from '@simulab/engine';
+import type { NumericArray } from '@simulab/render';
 
 export type Command =
   | { t: 'load'; scenarioId: string; params: Record<string, number> }
@@ -34,8 +34,7 @@ export interface RuleStat {
   fires: number;
 }
 
-/** Component banks are always numeric typed arrays, and index like arrays. */
-export type NumericArray = Uint8Array | Int32Array | Float32Array | Float64Array;
+export type { NumericArray };
 
 export interface Frame {
   t: 'frame';

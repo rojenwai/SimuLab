@@ -24,6 +24,8 @@ export interface RuleIO {
   /** Rule-scoped variables bound by `let` or written via the `local` scope. */
   localsBound: Set<string>;
   localsRead: Set<string>;
+  /** event -> payload keys this rule attaches when emitting it. */
+  emitPayloads: Map<string, Set<string>>;
   spawns: boolean;
   destroys: boolean;
   halts: boolean;
@@ -36,6 +38,7 @@ const emptyIO = (): RuleIO => ({
   zeroDelayEmits: new Set(),
   localsBound: new Set(),
   localsRead: new Set(),
+  emitPayloads: new Map(),
   spawns: false,
   destroys: false,
   halts: false,
@@ -81,6 +84,20 @@ function walkExpr(e: Expr, io: RuleIO): void {
       walkSet(e.over, io);
       if (e.pred) walkExpr(e.pred, io);
       if (e.select) walkExpr(e.select, io);
+      return;
+    case 'dist':
+      walkExpr(e.a, io);
+      walkExpr(e.b, io);
+      return;
+    case 'nearest':
+      walkExpr(e.r, io);
+      if (e.pred) walkExpr(e.pred, io);
+      return;
+    case 'raycast':
+      walkExpr(e.dx, io);
+      walkExpr(e.dy, io);
+      walkExpr(e.maxDist, io);
+      walkExpr(e.blocked, io);
       return;
   }
 }
@@ -137,13 +154,20 @@ function walkActions(actions: Action[], io: RuleIO): void {
         io.destroys = true;
         walkExpr(a.e, io);
         break;
-      case 'emit':
+      case 'emit': {
         io.emits.add(a.event);
         if (isZeroDelay(a.at)) io.zeroDelayEmits.add(a.event);
         if (a.at) walkExpr(a.at, io);
         if (a.self) walkExpr(a.self, io);
-        if (a.payload) Object.values(a.payload).forEach((v) => walkExpr(v, io));
+        if (a.payload) {
+          // The handler for this event will receive these names as locals.
+          const keys = io.emitPayloads.get(a.event) ?? new Set<string>();
+          for (const k of Object.keys(a.payload)) keys.add(k);
+          io.emitPayloads.set(a.event, keys);
+          Object.values(a.payload).forEach((v) => walkExpr(v, io));
+        }
         break;
+      }
       case 'if':
         walkExpr(a.c, io);
         walkActions(a.then, io);
@@ -236,6 +260,20 @@ export function analyze(program: RuleProgram): Diagnostic[] {
   const emitted = new Set<string>();
   for (const io of ios.values()) for (const e of io.emits) emitted.add(e);
 
+  // An event handler receives its emitter's payload as locals, and `stepEvent`
+  // binds them *before* evaluating the guard. Gather them per event so neither
+  // the unbound-local nor the guard-reads-local check reports a false positive.
+  const payloadLocals = new Map<string, Set<string>>();
+  for (const io of ios.values()) {
+    for (const [event, keys] of io.emitPayloads) {
+      const set = payloadLocals.get(event) ?? new Set<string>();
+      for (const k of keys) set.add(k);
+      payloadLocals.set(event, set);
+    }
+  }
+  const boundByEvent = (r: Rule): Set<string> =>
+    r.trigger.k === 'event' ? (payloadLocals.get(r.trigger.name) ?? new Set()) : new Set();
+
   const seen = new Set<string>();
   for (const r of program.rules) {
     if (seen.has(r.id)) {
@@ -244,15 +282,17 @@ export function analyze(program: RuleProgram): Diagnostic[] {
     seen.add(r.id);
 
     const io = ios.get(r.id) as RuleIO;
+    const fromPayload = boundByEvent(r);
 
     // A guard is evaluated before the body, so it cannot see a local the body
-    // binds with `let`. Reading one there silently yields 0.
+    // binds with `let`. Payload locals are the exception: they are bound before
+    // the guard runs.
     const guardLocals = new Set<string>();
     if (r.when) {
       const g = emptyIO();
       walkExpr(r.when, g);
       for (const n of g.localsRead) {
-        if (isReserved(n)) continue;
+        if (isReserved(n) || fromPayload.has(n)) continue;
         guardLocals.add(n);
         diags.push({
           severity: 'error',
@@ -264,11 +304,11 @@ export function analyze(program: RuleProgram): Diagnostic[] {
     }
 
     for (const n of io.localsRead) {
-      if (isReserved(n) || io.localsBound.has(n) || guardLocals.has(n)) continue;
+      if (isReserved(n) || io.localsBound.has(n) || guardLocals.has(n) || fromPayload.has(n)) continue;
       diags.push({
         severity: 'warning',
         code: 'unbound-local',
-        message: `Rule "${r.id}" reads local "${n}", which is never bound by a \`let\`.`,
+        message: `Rule "${r.id}" reads local "${n}", which is never bound by a \`let\` or supplied by an event payload.`,
         ruleId: r.id,
       });
     }

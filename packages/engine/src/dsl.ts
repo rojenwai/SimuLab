@@ -77,6 +77,9 @@ class Builder {
   schema: Schema = {};
   capacity = 0;
   topology: TopoSpec | null = null;
+  /** Kept alongside the spec: `TopoSpec` is open, so its fields are `unknown`. */
+  gridSize: { w: number; h: number } | null = null;
+  spaceSize: { w: number; h: number; posX: string; posY: string } | null = null;
   globals: Record<string, number> = {};
   arrays: Record<string, { size: number; init?: number }> = {};
   rules: Rule[] = [];
@@ -95,8 +98,8 @@ function comp(kind: CompSpec['kind']) {
 /** The functions a script may call. Everything else is `undefined`. */
 function dslApi(b: Builder): Record<string, unknown> {
   const requireGrid = (fn: string) => {
-    if (b.topology?.kind !== 'grid') throw new DslError(`${fn}() requires a grid() topology`);
-    return b.topology;
+    if (!b.gridSize) throw new DslError(`${fn}() requires a grid() topology`);
+    return b.gridSize;
   };
 
   return {
@@ -119,6 +122,7 @@ function dslApi(b: Builder): Record<string, unknown> {
     grid: (width: number, height: number, opts: { wrap?: boolean } = {}) => {
       if (width * height > MAX_CAPACITY) throw new DslError(`grid too large: ${width}x${height}`);
       b.topology = { kind: 'grid', width, height, wrap: opts.wrap ?? true };
+      b.gridSize = { w: width, h: height };
       b.capacity = width * height;
       b.fillEntities = true; // one entity per cell
     },
@@ -127,14 +131,10 @@ function dslApi(b: Builder): Record<string, unknown> {
       height: number,
       opts: { cellSize?: number; posX?: string; posY?: string } = {},
     ) => {
-      b.topology = {
-        kind: 'spatialhash',
-        width,
-        height,
-        cellSize: opts.cellSize ?? 32,
-        posX: opts.posX ?? 'x',
-        posY: opts.posY ?? 'y',
-      };
+      const posX = opts.posX ?? 'x';
+      const posY = opts.posY ?? 'y';
+      b.topology = { kind: 'space', width, height, cellSize: opts.cellSize ?? 32, posX, posY };
+      b.spaceSize = { w: width, h: height, posX, posY };
       b.fillEntities = false;
     },
     graph: (nodeCount: number, edges: { u: number; v: number; w?: number }[], opts: { directed?: boolean } = {}) => {
@@ -206,24 +206,19 @@ function dslApi(b: Builder): Record<string, unknown> {
     // ---- rendering
     renderGrid: (colorBy: string, palette: string[]) => {
       const g = requireGrid('renderGrid');
-      b.render = { kind: 'grid', width: g.width, height: g.height, colorBy, palette };
+      b.render = { kind: 'grid', width: g.w, height: g.h, colorBy, palette };
     },
     renderAgents: (opts: { colorBy?: string; palette?: string[]; radius?: number } = {}) => {
-      if (b.topology?.kind !== 'spatialhash') throw new DslError('renderAgents() requires a space() topology');
-      b.render = {
-        kind: 'agents',
-        width: b.topology.width,
-        height: b.topology.height,
-        posX: b.topology.posX ?? 'x',
-        posY: b.topology.posY ?? 'y',
-        ...opts,
-      };
+      if (!b.spaceSize) throw new DslError('renderAgents() requires a space() topology');
+      const s = b.spaceSize;
+      b.render = { kind: 'agents', width: s.w, height: s.h, posX: s.posX, posY: s.posY, ...opts };
     },
     renderGraph: (opts: { posX?: string; posY?: string; colorBy: string; palette: string[] }) => {
       b.render = { kind: 'graph', posX: opts.posX ?? 'px', posY: opts.posY ?? 'py', colorBy: opts.colorBy, palette: opts.palette };
     },
-    renderGantt: (opts: { running?: string; stateComp?: string } = {}) => {
-      b.render = { kind: 'gantt', running: opts.running ?? 'cur', stateComp: opts.stateComp ?? 'state' };
+    /** Timeline / Gantt: which entity held the resource on each past tick. */
+    renderTimeline: (opts: { running?: string; stateComp?: string } = {}) => {
+      b.render = { kind: 'timeline', running: opts.running ?? 'cur', stateComp: opts.stateComp ?? 'state' };
     },
 
     // Math is safe and useful for computing constants at author time.
@@ -250,14 +245,14 @@ function validate(b: Builder): CustomSpec {
   let render = b.render;
   if (!render) {
     const first = Object.keys(b.schema)[0];
-    if (b.topology.kind === 'grid') {
-      render = { kind: 'grid', width: b.topology.width, height: b.topology.height, colorBy: first, palette: ['#0b0f19', '#7dd3fc'] };
-    } else if (b.topology.kind === 'spatialhash') {
-      render = { kind: 'agents', width: b.topology.width, height: b.topology.height, posX: b.topology.posX ?? 'x', posY: b.topology.posY ?? 'y' };
+    if (b.gridSize) {
+      render = { kind: 'grid', width: b.gridSize.w, height: b.gridSize.h, colorBy: first, palette: ['#0b0f19', '#7dd3fc'] };
+    } else if (b.spaceSize) {
+      render = { kind: 'agents', width: b.spaceSize.w, height: b.spaceSize.h, posX: b.spaceSize.posX, posY: b.spaceSize.posY };
     } else if (b.topology.kind === 'graph') {
       render = { kind: 'graph', posX: 'px', posY: 'py', colorBy: first, palette: ['#1e293b', '#a78bfa'] };
     } else {
-      render = { kind: 'gantt', running: 'cur', stateComp: 'state' };
+      render = { kind: 'timeline', running: 'cur', stateComp: 'state' };
     }
   }
 

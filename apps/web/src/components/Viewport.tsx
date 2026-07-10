@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RenderHint } from '@simulab/scenarios';
+import type { RenderHint } from '@simulab/engine';
 import type { Frame } from '@/sim/protocol';
-import { drawFrame, identityCamera, pickEntity, type Camera } from '@/sim/renderers';
+import { drawFrame, identityCamera, markerFor, pickEntity, type Camera } from '@/sim/renderers';
 
 /**
  * The canvas. Redraws on every frame the worker publishes, plus on zoom/pan.
@@ -50,18 +50,17 @@ export function Viewport({
     if (!canvas || !frame || !hint) return;
     drawFrame(canvas, frame, hint, cam);
 
-    // Highlight the inspected entity on top of the scene.
-    if (selected !== null && selected >= 0 && hint.kind !== 'gantt') {
+    // Highlight the inspected entity. Where the ring goes is the renderer's
+    // business; a timeline has no spatial marker and returns null.
+    if (selected !== null && selected >= 0) {
+      const mark = markerFor(canvas, frame, hint, cam, selected);
       const ctx = canvas.getContext('2d');
-      if (ctx) {
+      if (ctx && mark && mark.r > 0) {
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 2;
-        const { markX, markY, r } = markerFor(canvas, frame, hint, cam, selected);
-        if (r > 0) {
-          ctx.beginPath();
-          ctx.arc(markX, markY, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.arc(mark.x, mark.y, mark.r, 0, Math.PI * 2);
+        ctx.stroke();
       }
     }
   }, [frame, hint, cam, selected]);
@@ -121,49 +120,4 @@ export function Viewport({
       ) : null}
     </div>
   );
-}
-
-/** Where to draw the selection ring, in screen space. */
-function markerFor(
-  canvas: HTMLCanvasElement,
-  frame: Frame,
-  hint: RenderHint,
-  cam: Camera,
-  entity: number,
-): { markX: number; markY: number; r: number } {
-  const fit = (worldW: number, worldH: number) => {
-    const s = Math.min(canvas.width / worldW, canvas.height / worldH) * cam.zoom;
-    return {
-      scale: s,
-      ox: (canvas.width - worldW * s) / 2 + cam.panX,
-      oy: (canvas.height - worldH * s) / 2 + cam.panY,
-    };
-  };
-
-  if (hint.kind === 'grid') {
-    const { scale, ox, oy } = fit(hint.width, hint.height);
-    const gx = entity % hint.width;
-    const gy = Math.floor(entity / hint.width);
-    return { markX: ox + (gx + 0.5) * scale, markY: oy + (gy + 0.5) * scale, r: Math.max(4, scale * 0.8) };
-  }
-
-  const xs = frame.data[(hint as { posX: string }).posX];
-  const ys = frame.data[(hint as { posY: string }).posY];
-  if (!xs || !ys || entity >= frame.count) return { markX: 0, markY: 0, r: 0 };
-
-  let worldW: number;
-  let worldH: number;
-  if (hint.kind === 'agents') {
-    worldW = hint.width;
-    worldH = hint.height;
-  } else {
-    worldW = 1;
-    worldH = 1;
-    for (let e = 0; e < frame.count; e++) {
-      if (xs[e] + 1 > worldW) worldW = xs[e] + 1;
-      if (ys[e] + 1 > worldH) worldH = ys[e] + 1;
-    }
-  }
-  const { scale, ox, oy } = fit(worldW, worldH);
-  return { markX: ox + xs[entity] * scale, markY: oy + ys[entity] * scale, r: 8 };
 }

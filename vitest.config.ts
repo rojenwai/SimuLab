@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@simulab/engine': r('./packages/engine/src/index.ts'),
+      '@simulab/render': r('./packages/render/src/index.ts'),
       '@simulab/scenarios': r('./packages/scenarios/src/index.ts'),
       '@/': r('./apps/web/src/'),
     },

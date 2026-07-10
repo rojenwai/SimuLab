@@ -158,7 +158,7 @@ function schedulingScenario(
     build: (p) => ({
       program: schedulerProgram(defaultProcs, key, p.quantum),
       setup: (w) => seedProcs(w, defaultProcs),
-      render: { kind: 'gantt', running: 'cur', stateComp: 'state' },
+      render: { kind: 'timeline', running: 'cur', stateComp: 'state' },
     }),
   };
 }

@@ -95,6 +95,40 @@ const reduce = (op: ReduceOp, over: SetExpr, pred?: Expr, select?: Expr): Expr =
   select,
 });
 
+// -------------------------------------------------------------- spatial queries
+//
+// Topology-agnostic: a grid cell and a boid answer these the same way, because
+// both can say where they are.
+
+/** Euclidean distance between two entities. -1 when either is unpositioned. */
+export const distance = (a: Expr, b: Expr): Expr => ({ k: 'dist', a, b });
+/** Distance from `self` to the currently bound `other`. */
+export const distToOther = (): Expr => distance(self('@id'), other('@id'));
+/** Nearest entity within `r` matching `pred`, or -1. */
+export const nearest = (r: Expr | number, pred?: Expr): Expr => ({
+  k: 'nearest',
+  r: typeof r === 'number' ? lit(r) : r,
+  pred,
+});
+/** Entity struck by a ray from `self`, or -1. `blocked` sees each candidate as `other`. */
+export const raycast = (dx: Expr, dy: Expr, maxDist: Expr | number, blocked: Expr): Expr => ({
+  k: 'raycast',
+  dx,
+  dy,
+  maxDist: typeof maxDist === 'number' ? lit(maxDist) : maxDist,
+  blocked,
+  ret: 'entity',
+});
+/** Distance to the first blocker along a ray, or `maxDist` when clear. */
+export const raycastDist = (dx: Expr, dy: Expr, maxDist: Expr | number, blocked: Expr): Expr => ({
+  k: 'raycast',
+  dx,
+  dy,
+  maxDist: typeof maxDist === 'number' ? lit(maxDist) : maxDist,
+  blocked,
+  ret: 'dist',
+});
+
 export const count = (over: SetExpr, pred?: Expr): Expr => reduce('count', over, pred);
 export const sum = (over: SetExpr, select: Expr, pred?: Expr): Expr => reduce('sum', over, pred, select);
 export const avg = (over: SetExpr, select: Expr, pred?: Expr): Expr => reduce('avg', over, pred, select);

@@ -40,7 +40,12 @@ export function buildGridGraph(width: number, height: number, seed: number, dens
 
   for (let i = 0; i < n; i++) {
     blocked[i] = rng.nextFloat() < density ? 1 : 0;
-    terrain[i] = weighted ? Math.floor(rng.nextFloat() * 4) : 0;
+    // Always draw, even when the terrain is unused. Otherwise the RNG stream
+    // diverges and an unweighted graph gets a different maze from a weighted
+    // one at the same seed -- which once walled BFS's source in entirely, and
+    // means the three graph searches cannot be compared on the same map.
+    const t = rng.nextFloat();
+    terrain[i] = weighted ? Math.floor(t * 4) : 0;
   }
 
   const source = 0;

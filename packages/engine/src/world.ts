@@ -13,18 +13,13 @@
  * timestep wastes most ticks doing nothing.
  */
 
+import { EventBus } from './bus';
 import { Compiler, type Ctx, type NumFn, type VoidFn } from './ir/compile';
 import { EventQueue, type SimEvent } from './events';
 import { Hasher } from './hash';
 import { Rng } from './rng';
 import { ComponentStore, type StoreSnapshot } from './store';
-import {
-  GraphTopology,
-  GridTopology,
-  NullTopology,
-  SpatialHashTopology,
-  type Topology,
-} from './topology';
+import { topologies, type Topology } from './topology';
 import type { Rule, RuleProgram } from './ir/types';
 
 export interface CompiledRule {
@@ -64,25 +59,14 @@ export interface WorldSnapshot {
   metrics: Metrics;
 }
 
-function buildTopology(spec: RuleProgram['topology']): Topology {
-  switch (spec.kind) {
-    case 'grid':
-      return new GridTopology(spec.width, spec.height, spec.wrap ?? true);
-    case 'spatialhash':
-      return new SpatialHashTopology(spec.width, spec.height, spec.cellSize, spec.posX, spec.posY);
-    case 'graph':
-      return new GraphTopology(spec.nodeCount, spec.edges, spec.directed);
-    case 'none':
-      return new NullTopology();
-  }
-}
-
 export class World {
   readonly program: RuleProgram;
   readonly store: ComponentStore;
   readonly topology: Topology;
   readonly rng: Rng;
   readonly events = new EventQueue();
+  /** Observability only. Listeners cannot perturb the run. */
+  readonly bus = new EventBus();
 
   globals: Record<string, number> = {};
   arrays: Record<string, Float64Array> = {};
@@ -115,16 +99,18 @@ export class World {
     this.dt = program.meta.dt ?? 1;
     this.rng = new Rng(program.meta.seed);
 
-    const isGrid = program.topology.kind === 'grid';
-    this.gridWidth = isGrid ? (program.topology as { width: number }).width : 0;
-    this.gridHeight = isGrid ? (program.topology as { height: number }).height : 0;
+    // The core does not know what kinds exist. Grid, Space, Graph and Null are
+    // registered the same way a plugin registers its own.
+    const factory = topologies.get(program.topology.kind);
+    this.topology = factory.create(program.topology);
 
     this.store = new ComponentStore(program.schema, program.capacity, {
-      fill: program.meta.fillEntities ?? isGrid,
+      fill: program.meta.fillEntities ?? factory.fillsEntities ?? false,
     });
 
-    this.topology = buildTopology(program.topology);
     this.topology.bind(this.store);
+    this.gridWidth = this.topology.gridWidth;
+    this.gridHeight = this.topology.gridHeight;
 
     this.globals = { ...(program.globals ?? {}) };
     for (const [name, spec] of Object.entries(program.arrays ?? {})) {
@@ -202,7 +188,14 @@ export class World {
     this.tick++;
     this.time += this.dt;
     this.metrics.entities = this.store.liveCount();
+    this.publishTick();
     return { tick: this.tick, time: this.time, done: this.done };
+  }
+
+  private publishTick(): void {
+    if (this.bus.has('tick')) {
+      this.bus.emit('tick', { tick: this.tick, time: this.time, entities: this.metrics.entities });
+    }
   }
 
   private stepEvent(): StepResult {
@@ -236,6 +229,7 @@ export class World {
     this.tick++;
     this.metrics.entities = this.store.liveCount();
     if (this.events.size === 0) this.done = true;
+    this.publishTick();
     return { tick: this.tick, time: this.time, done: this.done };
   }
 
@@ -274,6 +268,10 @@ export class World {
     }
     cr.fires += fires;
     this.metrics.ruleFires += fires;
+    // Aggregate, not per entity: emitting inside the sweep would dominate it.
+    if (fires > 0 && this.bus.has('rule')) {
+      this.bus.emit('rule', { id: cr.rule.id, fires, tick: this.tick });
+    }
   }
 
   run(maxSteps: number): StepResult {

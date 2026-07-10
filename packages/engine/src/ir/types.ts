@@ -57,7 +57,19 @@ export type Expr =
    * the local `@w` holds the edge weight.
    * argmin/argmax return an entity id, or -1 when the set is empty.
    */
-  | { k: 'reduce'; op: ReduceOp; over: SetExpr; pred?: Expr; select?: Expr };
+  | { k: 'reduce'; op: ReduceOp; over: SetExpr; pred?: Expr; select?: Expr }
+  // ---- spatial queries. Any topology that can answer `position` supports
+  // `dist`; `within`/`nearest` need `withinRadiusAt`; `raycast` needs a ray.
+  /** Euclidean distance between two entities. -1 when either has no position. */
+  | { k: 'dist'; a: Expr; b: Expr }
+  /** Nearest entity to `self` within `r` that satisfies `pred`, or -1. */
+  | { k: 'nearest'; r: Expr; pred?: Expr }
+  /**
+   * Cast a ray from `self` along (dx, dy). `blocked` is evaluated with `other`
+   * bound to each candidate. Returns the entity struck, or the distance to it
+   * (`maxDist` when nothing was struck).
+   */
+  | { k: 'raycast'; dx: Expr; dy: Expr; maxDist: Expr; blocked: Expr; ret: 'entity' | 'dist' };
 
 export type LValue =
   | { scope: 'self' | 'other' | 'global' | 'local'; name: string }
@@ -105,11 +117,40 @@ export interface Rule {
   scope?: 'entity' | 'global';
 }
 
-export type TopoSpec =
-  | { kind: 'grid'; width: number; height: number; wrap?: boolean }
-  | { kind: 'spatialhash'; width: number; height: number; cellSize: number; posX?: string; posY?: string }
-  | { kind: 'graph'; nodeCount: number; edges: { u: number; v: number; w?: number }[]; directed?: boolean }
-  | { kind: 'none' };
+/**
+ * Open by design. A topology spec is whatever its registered factory
+ * understands; the core only requires a `kind` to look the factory up. A union
+ * here would mean every new topology needed a line in the core.
+ */
+export interface TopoSpec {
+  kind: string;
+  [key: string]: unknown;
+}
+
+/** Shapes of the built-in topologies, for authoring convenience. */
+export interface GridSpec extends TopoSpec {
+  kind: 'grid';
+  width: number;
+  height: number;
+  wrap?: boolean;
+}
+export interface SpaceSpec extends TopoSpec {
+  kind: 'space' | 'spatialhash';
+  width: number;
+  height: number;
+  cellSize: number;
+  posX?: string;
+  posY?: string;
+}
+export interface GraphSpec extends TopoSpec {
+  kind: 'graph';
+  nodeCount: number;
+  edges: { u: number; v: number; w?: number }[];
+  directed?: boolean;
+}
+export interface NoneSpec extends TopoSpec {
+  kind: 'none';
+}
 
 export interface RuleProgram {
   schema: import('../store').Schema;

@@ -20,6 +20,7 @@ import {
   type RuleProgram,
   type World,
 } from '@simulab/engine';
+import { requiredComponents } from '@simulab/render';
 import { getScenario, instantiate } from '@simulab/scenarios';
 import type { Command, Compiled, Frame, Inspection, Loaded, NumericArray, Response } from './protocol';
 
@@ -30,18 +31,15 @@ type Source =
   | { kind: 'builtin'; id: string; params: Record<string, number> }
   | { kind: 'custom'; spec: CustomSpec };
 
-/** Components a renderer actually reads. Sending the rest would waste bandwidth. */
+/**
+ * Which components to ship is the renderer's business, not the host's. Asking
+ * the registry means a plugin's renderer declares its own needs.
+ *
+ * Importing `@simulab/render` in the worker is safe: nothing touches the DOM at
+ * module scope, and no sink consumer ever calls `draw` here.
+ */
 function renderComponents(hint: RenderHint): string[] {
-  switch (hint.kind) {
-    case 'grid':
-      return [hint.colorBy];
-    case 'agents':
-      return [hint.posX, hint.posY, ...(hint.colorBy ? [hint.colorBy] : [])];
-    case 'graph':
-      return [hint.posX, hint.posY, hint.colorBy, 'prev', 'blocked'];
-    case 'gantt':
-      return [hint.stateComp, 'arrival', 'burst', 'remaining', 'deadline', 'prio', 'start', 'finish'];
-  }
+  return requiredComponents(hint);
 }
 
 export class SimHost {

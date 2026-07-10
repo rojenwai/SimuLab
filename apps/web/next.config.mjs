@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // The engine and scenario packages ship raw TypeScript from src/.
-  transpilePackages: ['@simulab/engine', '@simulab/scenarios'],
+  transpilePackages: ['@simulab/engine', '@simulab/render', '@simulab/scenarios'],
 
   /**
    * Webpack and Turbopack write incompatible client-reference manifests. Point
