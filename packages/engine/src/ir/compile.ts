@@ -10,10 +10,10 @@
  * (stable) and index `comp.r` / `comp.w` (swapped), never a raw array.
  */
 
-import type { Component } from '../store.js';
-import type { NeighborQuery } from '../topology.js';
-import type { Action, Expr, LValue, NeighborQueryIR, SetExpr } from './types.js';
-import type { World } from '../world.js';
+import type { Component } from '../store';
+import type { NeighborQuery } from '../topology';
+import type { Action, Expr, LValue, NeighborQueryIR, SetExpr } from './types';
+import type { World } from '../world';
 
 export interface Ctx {
   self: number;

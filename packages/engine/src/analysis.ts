@@ -6,7 +6,7 @@
  * circular waits before a single tick runs.
  */
 
-import type { Action, Expr, Rule, RuleProgram, SetExpr } from './ir/types.js';
+import type { Action, Expr, Rule, RuleProgram, SetExpr } from './ir/types';
 
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'info';

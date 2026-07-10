@@ -10,7 +10,7 @@
  * results must never depend on hash-map or Set enumeration order.
  */
 
-import type { ComponentStore } from './store.js';
+import type { ComponentStore } from './store';
 
 export type NeighborQuery =
   | { kind: 'moore'; r?: number; wrap?: boolean }

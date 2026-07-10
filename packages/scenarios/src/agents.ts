@@ -10,7 +10,7 @@
  */
 
 import { ir, type Action, type Expr, type World } from '@simulab/engine';
-import type { Scenario } from './types.js';
+import type { Scenario } from './types';
 
 const {
   add, addSelf, and, argmin, at, avg, count, destroy, div, eq, glob, gt, gte, hypot, iff,

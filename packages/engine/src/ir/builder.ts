@@ -17,7 +17,7 @@ import type {
   Rule,
   SetExpr,
   Trigger,
-} from './types.js';
+} from './types';
 
 // ------------------------------------------------------------------ expressions
 

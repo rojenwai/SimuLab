@@ -10,7 +10,7 @@
  * seeding stays reproducible and time travel can replay through it.
  */
 
-import type { World } from './world.js';
+import type { World } from './world';
 
 /** A per-entity initial value: a constant, or a draw from the world RNG. */
 export type InitValue =

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "A universal rule-based simulation and algorithm sandbox",
+  "license": "MIT",
   "workspaces": [
     "packages/*",
     "apps/*"

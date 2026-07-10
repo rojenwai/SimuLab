@@ -7,7 +7,7 @@
  */
 
 import { ir, type RuleProgram, type World } from '@simulab/engine';
-import type { Scenario } from './types.js';
+import type { Scenario } from './types';
 
 const {
   add, and, at, count, eq, glob, gt, iff, let_, lit, local, lt, mod, moore, mul,

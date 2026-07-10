@@ -15,7 +15,7 @@
  * the process running out of memory.
  */
 
-import type { World, WorldSnapshot } from './world.js';
+import type { World, WorldSnapshot } from './world';
 
 export interface TimeMachineOptions {
   /** Ticks between keyframes. */

@@ -11,7 +11,7 @@
  */
 
 import { Rng, ir, type World } from '@simulab/engine';
-import type { Scenario } from './types.js';
+import type { Scenario } from './types';
 
 const {
   add, and, edgeW, edges, emit, eq, forEach, glob, halt, hypot, let_, lit, local, lt,

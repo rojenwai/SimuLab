@@ -77,10 +77,13 @@ export function useSimulation(initialScenario: string, initialParams: Record<str
   }, []);
 
   useEffect(() => {
-    const worker = spawn(lastGoodLoad.current);
+    spawn(lastGoodLoad.current);
     return () => {
       clearWatchdog();
-      worker.terminate();
+      // Terminate whatever is current, not the worker captured at mount:
+      // `restart()` may have replaced it, and that one would otherwise leak.
+      workerRef.current?.terminate();
+      workerRef.current = null;
     };
     // Mount-only: the worker is re-targeted with `load`, not by re-running this.
     // eslint-disable-next-line react-hooks/exhaustive-deps

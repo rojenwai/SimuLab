@@ -7,13 +7,15 @@ expressed as data.
 ```bash
 npm install
 npm test              # 178 tests
-npm run dev           # http://localhost:3000
+npm run dev           # http://localhost:3000  (webpack or --turbopack, both work)
 
 # Gallery API (optional — the Build tab works without it)
 npm run api:setup     # one-time: venv + deps
 npm run api           # http://localhost:8000
 npm run api:test      # 24 tests
 ```
+
+MIT licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Docker, no Rust.
 
 ## The idea
 
@@ -223,3 +225,17 @@ Scoped out deliberately, in favour of depth:
   Collaboration needs websockets on top of the existing API. The AI assistant would pair naturally
   with the DSL (natural language → rules), and needs an API key.
 - **A true script sandbox.** See the note above: the current guard is not a security boundary.
+
+## A note on module specifiers
+
+Relative imports inside `packages/` are extensionless (`./store`, not `./store.js`). The ESM-correct
+`.js` form needs webpack's `resolve.extensionAlias` to map back to `.ts`, and **Turbopack has no
+equivalent** — so `next dev --turbopack` failed with `Can't resolve './store.js'` while `next build`
+passed. Since Next 16 makes Turbopack the default, that would have become the default failure.
+`moduleResolution: "bundler"` resolves extensionless imports under TypeScript, vitest, webpack and
+Turbopack alike, so the specifiers changed and both config hacks were deleted. The tradeoff: these
+packages can no longer be consumed by raw Node ESM without a bundler, which nothing does.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

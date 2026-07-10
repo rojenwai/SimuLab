@@ -21,13 +21,13 @@
  * hangs the worker. The main thread runs a watchdog and restarts it.
  */
 
-import { analyze, type Diagnostic } from './analysis.js';
-import * as irb from './ir/builder.js';
-import type { Rule, RuleProgram, TopoSpec } from './ir/types.js';
-import type { RenderHint } from './render-hint.js';
-import type { CompSpec, Schema } from './store.js';
-import { applySetup, type InitValue, type SetupOp } from './setup.js';
-import { World } from './world.js';
+import { analyze, type Diagnostic } from './analysis';
+import * as irb from './ir/builder';
+import type { Rule, RuleProgram, TopoSpec } from './ir/types';
+import type { RenderHint } from './render-hint';
+import type { CompSpec, Schema } from './store';
+import { applySetup, type InitValue, type SetupOp } from './setup';
+import { World } from './world';
 
 export interface CustomSpec {
   name: string;

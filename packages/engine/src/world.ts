@@ -13,19 +13,19 @@
  * timestep wastes most ticks doing nothing.
  */
 
-import { Compiler, type Ctx, type NumFn, type VoidFn } from './ir/compile.js';
-import { EventQueue, type SimEvent } from './events.js';
-import { Hasher } from './hash.js';
-import { Rng } from './rng.js';
-import { ComponentStore, type StoreSnapshot } from './store.js';
+import { Compiler, type Ctx, type NumFn, type VoidFn } from './ir/compile';
+import { EventQueue, type SimEvent } from './events';
+import { Hasher } from './hash';
+import { Rng } from './rng';
+import { ComponentStore, type StoreSnapshot } from './store';
 import {
   GraphTopology,
   GridTopology,
   NullTopology,
   SpatialHashTopology,
   type Topology,
-} from './topology.js';
-import type { Rule, RuleProgram } from './ir/types.js';
+} from './topology';
+import type { Rule, RuleProgram } from './ir/types';
 
 export interface CompiledRule {
   rule: Rule;

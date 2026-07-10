@@ -1,16 +1,16 @@
 import { World } from '@simulab/engine';
-import { caScenarios } from './ca.js';
-import { agentScenarios } from './agents.js';
-import { graphScenarios } from './graph.js';
-import { schedulingScenarios } from './scheduling.js';
-import { defaults, type BuiltScenario, type Scenario } from './types.js';
+import { caScenarios } from './ca';
+import { agentScenarios } from './agents';
+import { graphScenarios } from './graph';
+import { schedulingScenarios } from './scheduling';
+import { defaults, type BuiltScenario, type Scenario } from './types';
 
-export * from './types.js';
-export * from './templates.js';
-export * from './ca.js';
-export * from './agents.js';
-export * from './graph.js';
-export * from './scheduling.js';
+export * from './types';
+export * from './templates';
+export * from './ca';
+export * from './agents';
+export * from './graph';
+export * from './scheduling';
 
 export const scenarios: Scenario[] = [
   ...caScenarios,

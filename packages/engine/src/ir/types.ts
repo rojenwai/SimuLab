@@ -112,7 +112,7 @@ export type TopoSpec =
   | { kind: 'none' };
 
 export interface RuleProgram {
-  schema: import('../store.js').Schema;
+  schema: import('../store').Schema;
   capacity: number;
   topology: TopoSpec;
   globals?: Record<string, number>;

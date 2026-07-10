@@ -11,7 +11,7 @@
  */
 
 import { ir, type Expr, type World } from '@simulab/engine';
-import type { Scenario } from './types.js';
+import type { Scenario } from './types';
 
 const {
   add, addAt, addGlobal, and, argmin, at, count, eq, everyone, glob, gte, halt, let_, lit,
