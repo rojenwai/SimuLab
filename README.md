@@ -7,7 +7,9 @@ expressed as data.
 ```bash
 npm install
 npm test              # 178 tests
-npm run dev           # http://localhost:3000  (webpack or --turbopack, both work)
+npm run dev           # http://localhost:3000   (webpack -> .next)
+npm run dev:turbo     # http://localhost:3000   (turbopack -> .next-turbo)
+npm run clean         # wipe both build dirs
 
 # Gallery API (optional — the Build tab works without it)
 npm run api:setup     # one-time: venv + deps
@@ -238,6 +240,23 @@ such as `fdprocessedid` onto `<button>` and `<input>` elements *after* the serve
 mismatch it "won't patch up". `suppressHydrationWarning` cannot fix that — it covers one element's
 own attributes and text, not a subtree of buttons. Prerendering no interactive tree does. The build
 output is checked for this: zero `<button>` elements reach the server HTML.
+
+## A note on the two bundlers
+
+Webpack and Turbopack write **incompatible client-reference manifests** into `.next`. Run one after
+the other and the second reads the first's chunk ids, which surfaces as:
+
+> Could not find the module `.../builtin/global-error.js#default` in the React Client Manifest.
+> This is probably a bug in the React Server Components bundler.
+
+It is not a bundler bug — it is a stale cache. Two guards:
+
+- `distDir` is `process.env.NEXT_DIST_DIR || '.next'`, and `dev:turbo` points Turbopack at
+  `.next-turbo`. The two can never share a manifest.
+- `app/global-error.tsx` and `app/error.tsx` exist. Beyond giving real error UI, defining a global
+  error boundary stops Next reaching for the builtin whose client reference goes missing.
+
+If you ever see it anyway: `npm run clean`.
 
 ## A note on module specifiers
 

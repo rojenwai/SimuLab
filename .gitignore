@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .next/
+.next-turbo/
 out/
+.venv/
+*.db
 *.tsbuildinfo
 .DS_Store

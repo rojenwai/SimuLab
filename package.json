@@ -11,8 +11,10 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @simulab/web",
+    "dev:turbo": "npm run dev:turbo --workspace @simulab/web",
     "build": "npm run build --workspace @simulab/web",
     "start": "npm run start --workspace @simulab/web",
+    "clean": "npm run clean --workspace @simulab/web",
     "api": "cd apps/api && .venv\\Scripts\\python.exe -m uvicorn simulab_api.main:app --port 8000 --reload",
     "api:setup": "python -m venv apps/api/.venv && apps\\api\\.venv\\Scripts\\python.exe -m pip install -r apps/api/requirements-dev.txt",
     "api:test": "cd apps/api && .venv\\Scripts\\python.exe -m pytest tests/ -q",
