@@ -6,6 +6,7 @@ import { schedulingScenarios } from './scheduling.js';
 import { defaults, type BuiltScenario, type Scenario } from './types.js';
 
 export * from './types.js';
+export * from './templates.js';
 export * from './ca.js';
 export * from './agents.js';
 export * from './graph.js';

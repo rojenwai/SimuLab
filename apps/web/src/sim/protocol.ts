@@ -10,11 +10,15 @@
  * structured-clone moves comfortably at 60fps.
  */
 
-import type { Diagnostic, Metrics } from '@simulab/engine';
+import type { CustomSpec, Diagnostic, Metrics } from '@simulab/engine';
 import type { RenderHint } from '@simulab/scenarios';
 
 export type Command =
   | { t: 'load'; scenarioId: string; params: Record<string, number> }
+  /** Run a simulation authored in the DSL. `spec` is pure data. */
+  | { t: 'loadCustom'; spec: CustomSpec }
+  /** Compile + analyse source without running it. Only ever your own source. */
+  | { t: 'compile'; source: string }
   | { t: 'play' }
   | { t: 'pause' }
   | { t: 'step'; n?: number }
@@ -56,12 +60,23 @@ export interface Frame {
 export interface Loaded {
   t: 'loaded';
   scenarioId: string;
+  name: string;
+  description: string;
+  custom: boolean;
   render: RenderHint;
   diagnostics: Diagnostic[];
   componentNames: string[];
   ruleIds: string[];
   capacity: number;
   scheduler: 'tick' | 'event';
+}
+
+/** Result of compiling authoring source. `spec` is null when `error` is set. */
+export interface Compiled {
+  t: 'compiled';
+  spec: CustomSpec | null;
+  diagnostics: Diagnostic[];
+  error: string | null;
 }
 
 export interface Inspection {
@@ -77,4 +92,4 @@ export interface Failure {
   message: string;
 }
 
-export type Response = Frame | Loaded | Inspection | Failure;
+export type Response = Frame | Loaded | Compiled | Inspection | Failure;

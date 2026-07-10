@@ -10,11 +10,25 @@
  * schedules more work than the next can absorb.
  */
 
-import { TimeMachine, analyze, type World } from '@simulab/engine';
-import { instantiate, type RenderHint } from '@simulab/scenarios';
-import type { Command, Frame, Inspection, Loaded, NumericArray, Response } from './protocol';
+import {
+  TimeMachine,
+  analyze,
+  checkSource,
+  instantiateCustom,
+  type CustomSpec,
+  type RenderHint,
+  type RuleProgram,
+  type World,
+} from '@simulab/engine';
+import { getScenario, instantiate } from '@simulab/scenarios';
+import type { Command, Compiled, Frame, Inspection, Loaded, NumericArray, Response } from './protocol';
 
 export type Emit = (r: Response, transfer?: Transferable[]) => void;
+
+/** What is currently loaded, so `reset` can rebuild it. */
+type Source =
+  | { kind: 'builtin'; id: string; params: Record<string, number> }
+  | { kind: 'custom'; spec: CustomSpec };
 
 /** Components a renderer actually reads. Sending the rest would waste bandwidth. */
 function renderComponents(hint: RenderHint): string[] {
@@ -34,8 +48,7 @@ export class SimHost {
   private world: World | null = null;
   private machine: TimeMachine | null = null;
   private render: RenderHint | null = null;
-  private scenarioId = '';
-  private params: Record<string, number> = {};
+  private source: Source | null = null;
 
   private playing = false;
   private targetTps = 30;
@@ -56,13 +69,31 @@ export class SimHost {
     return this.playing;
   }
 
+  /** Throws for an unknown id, so `load` reports it rather than half-loading. */
+  static assertScenario(id: string): void {
+    getScenario(id);
+  }
+
   handle(cmd: Command): void {
     try {
       switch (cmd.t) {
         case 'load':
           this.playing = false;
-          this.load(cmd.scenarioId, cmd.params);
+          this.load({ kind: 'builtin', id: cmd.scenarioId, params: cmd.params });
           break;
+
+        case 'loadCustom':
+          this.playing = false;
+          this.load({ kind: 'custom', spec: cmd.spec });
+          break;
+
+        case 'compile': {
+          // Compiles and analyses; does not run. The main thread watchdogs this
+          // call, because a `while(true)` in the source hangs this worker.
+          const { spec, diagnostics, error } = checkSource(cmd.source);
+          this.emit({ t: 'compiled', spec, diagnostics, error } satisfies Compiled);
+          break;
+        }
 
         case 'play':
           if (this.world && !this.world.done) {
@@ -97,7 +128,7 @@ export class SimHost {
 
         case 'reset':
           this.playing = false;
-          this.load(this.scenarioId, this.params);
+          if (this.source) this.load(this.source);
           break;
 
         case 'speed':
@@ -114,26 +145,49 @@ export class SimHost {
     }
   }
 
-  private load(id: string, p: Record<string, number>): void {
-    const inst = instantiate(id, p);
-    this.world = inst.world;
-    this.render = inst.built.render;
-    this.scenarioId = id;
-    this.params = p;
-    this.machine = new TimeMachine(this.world, { interval: 50 });
+  /** Built-ins and custom simulations differ only in how the World is produced. */
+  private load(source: Source): void {
+    let world: World;
+    let render: RenderHint;
+    let program: RuleProgram;
+    let name: string;
+    let description: string;
+
+    if (source.kind === 'builtin') {
+      const inst = instantiate(source.id, source.params);
+      world = inst.world;
+      render = inst.built.render;
+      program = inst.built.program;
+      name = inst.scenario.name;
+      description = inst.scenario.description;
+    } else {
+      world = instantiateCustom(source.spec);
+      render = source.spec.render;
+      program = source.spec.program;
+      name = source.spec.name;
+      description = source.spec.description;
+    }
+
+    this.world = world;
+    this.render = render;
+    this.source = source;
+    this.machine = new TimeMachine(world, { interval: 50 });
     this.machine.capture();
     this.maxTick = 0;
     this.tickSamples = [];
 
     this.emit({
       t: 'loaded',
-      scenarioId: id,
-      render: inst.built.render,
-      diagnostics: analyze(inst.built.program),
-      componentNames: [...this.world.store.comps.keys()],
-      ruleIds: this.world.compiledRules.map((r) => r.rule.id),
-      capacity: this.world.store.capacity,
-      scheduler: inst.built.program.meta.scheduler,
+      scenarioId: source.kind === 'builtin' ? source.id : 'custom',
+      name,
+      description,
+      custom: source.kind === 'custom',
+      render,
+      diagnostics: analyze(program),
+      componentNames: [...world.store.comps.keys()],
+      ruleIds: world.compiledRules.map((r) => r.rule.id),
+      capacity: world.store.capacity,
+      scheduler: program.meta.scheduler,
     } satisfies Loaded);
 
     this.publish();

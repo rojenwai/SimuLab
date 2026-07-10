@@ -31,3 +31,12 @@ export {
 } from './world.js';
 export { TimeMachine, type TimeMachineOptions } from './timetravel.js';
 export { analyze, ruleIO, type Diagnostic, type RuleIO } from './analysis.js';
+export type { RenderHint } from './render-hint.js';
+export { applySetup, type InitValue, type SetupOp } from './setup.js';
+export {
+  checkSource,
+  compileSource,
+  instantiateCustom,
+  DslError,
+  type CustomSpec,
+} from './dsl.js';

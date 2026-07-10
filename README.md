@@ -6,8 +6,13 @@ expressed as data.
 
 ```bash
 npm install
-npm test          # 117 tests
-npm run dev       # http://localhost:3000
+npm test              # 178 tests
+npm run dev           # http://localhost:3000
+
+# Gallery API (optional — the Build tab works without it)
+npm run api:setup     # one-time: venv + deps
+npm run api           # http://localhost:8000
+npm run api:test      # 24 tests
 ```
 
 ## The idea
@@ -47,6 +52,60 @@ onEvent('dijkstra-settle', 'settle', [
 Swap `at: local('nd')` for `at: add(local('nd'), h)` and you have A*. Swap the dispatcher's `argmin`
 key from `other('enq')` to `other('deadline')` and Round Robin becomes EDF. That is what "what
 happens if I change one rule?" looks like when rules are data.
+
+## Inventing your own
+
+The **Build** tab is an editor over the same IR. You write a simulation in the DSL, get static
+analysis as you type, and run it. Nothing about it is second-class: six of the starting templates
+mirror a built-in scenario, and `templates.test.ts` proves each one produces a **bit-identical state
+hash, tick for tick**, against the TypeScript scenario it mirrors. Authoring in the editor and
+hand-writing a scenario compile to the same program.
+
+```js
+describe('Cyclic CA', 'Each cell advances when a neighbour already holds the next state.')
+
+schema({ state: u8({ doubleBuffered: true }) })
+grid(96, 96, { wrap: true })
+globals({ states: 12 })
+
+const next = mod(add(self('state'), lit(1)), glob('states'))
+
+rule('advance', [setSelf('state', next)], {
+  when: anyOf(neighbors(moore(1, true)), eq(other('state'), next)),
+})
+
+seedRandomInt('state', 0, 12)
+renderGrid('state', ['#0b0f19', '#1e3a8a', /* … */])
+```
+
+A compiled simulation is **pure data** — schema, topology, rules, setup ops, render hint. That is
+what makes the gallery safe: publishing sends JSON, and running someone else's simulation loads
+their IR straight into your engine. **Their source is never evaluated.** Only your own drafts are
+ever compiled, and only in the worker.
+
+Setup had to become declarative for this to hold (`seedRandom`, `seedCells`, `seedSpawn`,
+`seedEmit`), since a `setup(world)` callback cannot be serialized.
+
+**On the sandbox, honestly:** compiling your own source uses `new Function` with dangerous globals
+shadowed to `undefined`, inside a DOM-less worker. That is a footgun guard, not a security boundary
+— `eval` cannot even be shadowed in strict mode, and `({}).constructor.constructor` reaches the real
+global. It is sufficient because you only ever compile source you wrote. A real boundary needs
+QuickJS-in-WASM or a sandboxed iframe. Separately, no sandbox can stop `while(true)`: rules cannot
+loop forever (the IR has no unbounded loops), but a script body can, so the main thread watchdogs
+every compile and restarts a wedged worker.
+
+## Gallery
+
+`apps/api` is FastAPI + SQLite (no Docker, no Postgres — neither is installed here, and neither is
+needed at this size). Save, browse, and fork.
+
+There is no account system. The browser mints one opaque owner token; possession of it authorises
+editing. Only its SHA-256 is stored, so a database dump grants nobody rights. A stranger editing
+your simulation gets **403, not 404** — the resource exists, they just don't hold its token; they
+can fork it instead.
+
+The server treats a simulation as inert: it never compiles the DSL source and never evaluates the
+IR. Both are columns. Validation is about shape and size, not safety.
 
 ## Rules are data, not code
 
@@ -94,13 +153,24 @@ packages/engine       headless, zero DOM deps
   world.ts            both schedulers
   timetravel.ts       keyframes + deterministic replay
   analysis.ts         static analysis over the IR
-packages/scenarios    14 scenarios, all pure IR
+  setup.ts            declarative world seeding (serializable)
+  dsl.ts              authoring source -> CustomSpec data
+packages/scenarios    14 scenarios + 8 editor templates, all pure IR
 apps/web              Next.js UI; engine runs in a Web Worker
+  src/sim/host.ts     command protocol, testable without a browser
+apps/api              FastAPI + SQLite gallery
 ```
 
 ## Verification
 
-117 tests. The ones that matter are the ones that could actually fail:
+178 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
+
+- **Template equivalence.** Each mirroring template is compiled from DSL source and run beside its
+  TypeScript scenario, comparing state hashes at every tick. Drift is a test failure.
+- **Round-trip fidelity.** A simulation compiled locally, `POST`ed to the API, and fetched back
+  anonymously replays to the identical state hash — verified against a live server.
+- **Ownership.** A stranger cannot update or delete; forking transfers ownership; tokens are stored
+  only as hashes.
 
 - **Reference cross-checks.** Engine Dijkstra vs a plain O(V²) Dijkstra on random graphs; BFS vs a
   textbook queue; Rule 30/90/110 vs an independent elementary-CA implementation; Life vs a
@@ -134,15 +204,22 @@ double-buffered, which is exactly when the read bank is frozen for the tick — 
 
 ## Not built
 
-Scoped out of this milestone, deliberately, in favour of depth:
+Scoped out deliberately, in favour of depth:
 
+- **Visual node builder.** Chosen as the next step: React Flow over the same IR the editor produces,
+  so both surfaces edit one artifact. The IR was designed for this and already round-trips to JSON.
 - **`new Function` codegen backend.** The IR compiles to closures. Generating JS source per rule
-  (hoisting the entity loop *inside* the generated function) is the identified next step, worth an
-  estimated 5–20× on CA. The interpreter would stay as the reference implementation for
-  differential testing.
+  (hoisting the entity loop *inside* the generated function) is worth an estimated 5–20× on CA. The
+  interpreter would stay as the reference implementation for differential testing.
 - **SharedArrayBuffer transport.** Frames are structured-cloned with transferable buffers. SAB needs
   COOP/COEP headers and a seqlock over triple buffers to avoid tearing; the current copy costs
   ~100KB/frame for a 100k grid, which is not the bottleneck yet.
-- **PixiJS / WebGPU, 3D, visual node editor, Monaco, backend, auth, collaboration.** Grids render via
-  a single `putImageData` blit, which beats 100k sprite draws; agents and graphs use batched Canvas2D
-  paths. The IR is designed so a React Flow builder edits the same artifact the code editor does.
+- **Rust/WASM.** Skipped by choice — cargo is not installed, and the codegen backend above delivers a
+  comparable speedup with no toolchain.
+- **PixiJS / WebGPU / 3D.** Grids render via a single `putImageData` blit, which beats 100k sprite
+  draws; agents and graphs use batched Canvas2D paths. Instanced sprites only pay off above ~20k
+  agents.
+- **Real auth, live collaboration, AI assistant.** The gallery uses opaque owner tokens, not accounts.
+  Collaboration needs websockets on top of the existing API. The AI assistant would pair naturally
+  with the DSL (natural language → rules), and needs an API key.
+- **A true script sandbox.** See the note above: the current guard is not a security boundary.

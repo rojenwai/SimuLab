@@ -1,13 +1,9 @@
-import type { RuleProgram, World } from '@simulab/engine';
+import type { RenderHint, RuleProgram, World } from '@simulab/engine';
 
 export type Family = 'ca' | 'agents' | 'graph' | 'scheduling';
 
-/** How the front end should draw this world. The engine itself is render-agnostic. */
-export type RenderHint =
-  | { kind: 'grid'; width: number; height: number; colorBy: string; palette: string[] }
-  | { kind: 'agents'; width: number; height: number; posX: string; posY: string; colorBy?: string; palette?: string[]; radius?: number }
-  | { kind: 'graph'; posX: string; posY: string; colorBy: string; palette: string[] }
-  | { kind: 'gantt'; running: string; stateComp: string };
+/** Defined in the engine so custom simulations can serialize theirs. */
+export type { RenderHint };
 
 export interface BuiltScenario {
   program: RuleProgram;

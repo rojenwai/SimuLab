@@ -8,8 +8,9 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
+import { templateById } from '@simulab/scenarios';
 import { SimHost } from '../src/sim/host';
-import type { Frame, Inspection, Loaded, Response } from '../src/sim/protocol';
+import type { Compiled, Frame, Inspection, Loaded, Response } from '../src/sim/protocol';
 
 function harness() {
   const messages: Response[] = [];
@@ -136,6 +137,130 @@ describe('SimHost protocol', () => {
     h.host.handle({ t: 'load', scenarioId: 'does-not-exist', params: {} });
     const err = h.last('error');
     expect(err?.message).toContain('Unknown scenario');
+  });
+});
+
+describe('custom simulations', () => {
+  let h: ReturnType<typeof harness>;
+  beforeEach(() => {
+    h = harness();
+  });
+
+  const CYCLIC = templateById.get('cyclic')!.source;
+
+  it('compile returns a spec and diagnostics without running anything', () => {
+    h.host.handle({ t: 'compile', source: CYCLIC });
+
+    const c = h.last('compiled') as Compiled;
+    expect(c.error).toBeNull();
+    expect(c.spec?.name).toBe('Cyclic CA');
+    expect(c.spec?.program.rules).toHaveLength(1);
+    expect(c.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    // Compiling must not publish a frame; nothing is loaded yet.
+    expect(h.last('frame')).toBeUndefined();
+  });
+
+  it('compile reports a syntax error instead of throwing', () => {
+    h.host.handle({ t: 'compile', source: 'grid(8, 8' });
+    const c = h.last('compiled') as Compiled;
+    expect(c.spec).toBeNull();
+    expect(c.error).toContain('Syntax error');
+  });
+
+  it('compile surfaces a non-terminating program before it runs', () => {
+    h.host.handle({
+      t: 'compile',
+      source: `
+        schema({ a: u8() })
+        graph(3, [{ u: 0, v: 1 }])
+        scheduler('event')
+        onEvent('loop', 'ping', [emit('ping', { self: selfId })])
+        seedEmit('ping', 0, 0)
+      `,
+    });
+    const c = h.last('compiled') as Compiled;
+    expect(c.diagnostics.map((d) => d.code)).toContain('zero-delay-cycle');
+  });
+
+  it('loadCustom runs a compiled spec', () => {
+    h.host.handle({ t: 'compile', source: CYCLIC });
+    const spec = (h.last('compiled') as Compiled).spec!;
+
+    h.host.handle({ t: 'loadCustom', spec });
+    const loaded = h.last('loaded') as Loaded;
+    expect(loaded.custom).toBe(true);
+    expect(loaded.name).toBe('Cyclic CA');
+    expect(loaded.render.kind).toBe('grid');
+
+    h.host.handle({ t: 'step', n: 10 });
+    expect((h.last('frame') as Frame).tick).toBe(10);
+  });
+
+  it('a spec survives the gallery round trip and runs identically', () => {
+    h.host.handle({ t: 'compile', source: CYCLIC });
+    const spec = (h.last('compiled') as Compiled).spec!;
+
+    // This is exactly what the server stores and hands back: JSON, no code.
+    const overTheWire = JSON.parse(JSON.stringify(spec));
+
+    const a = harness();
+    a.host.handle({ t: 'loadCustom', spec });
+    a.host.handle({ t: 'step', n: 25 });
+
+    const b = harness();
+    b.host.handle({ t: 'loadCustom', spec: overTheWire });
+    b.host.handle({ t: 'step', n: 25 });
+
+    const fa = a.last('frame') as Frame;
+    const fb = b.last('frame') as Frame;
+    expect([...fb.data.state]).toEqual([...fa.data.state]);
+  });
+
+  it('reset rebuilds a custom simulation, not the last built-in', () => {
+    h.host.handle({ t: 'load', scenarioId: 'game-of-life', params: { width: 16, height: 16, seed: 1 } });
+    h.host.handle({ t: 'compile', source: CYCLIC });
+    const spec = (h.last('compiled') as Compiled).spec!;
+
+    h.host.handle({ t: 'loadCustom', spec });
+    const initial = [...(h.last('frame') as Frame).data.state];
+
+    h.host.handle({ t: 'step', n: 15 });
+    h.host.handle({ t: 'reset' });
+
+    const frame = h.last('frame') as Frame;
+    expect(frame.tick).toBe(0);
+    expect([...frame.data.state]).toEqual(initial);
+    expect((h.last('loaded') as Loaded).custom).toBe(true);
+  });
+
+  it('time travel works on a custom simulation', () => {
+    h.host.handle({ t: 'compile', source: CYCLIC });
+    h.host.handle({ t: 'loadCustom', spec: (h.last('compiled') as Compiled).spec! });
+
+    h.host.handle({ t: 'step', n: 12 });
+    const at12 = [...(h.last('frame') as Frame).data.state];
+
+    h.host.handle({ t: 'step', n: 40 });
+    h.host.handle({ t: 'seek', tick: 12 });
+
+    const back = h.last('frame') as Frame;
+    expect(back.tick).toBe(12);
+    expect([...back.data.state]).toEqual(at12);
+  });
+
+  it('a template that mirrors a built-in produces the same frames', () => {
+    const t = templateById.get('game-of-life')!;
+    h.host.handle({ t: 'compile', source: t.source });
+    h.host.handle({ t: 'loadCustom', spec: (h.last('compiled') as Compiled).spec! });
+    h.host.handle({ t: 'step', n: 20 });
+    const custom = [...(h.last('frame') as Frame).data.alive];
+
+    const b = harness();
+    b.host.handle({ t: 'load', scenarioId: 'game-of-life', params: t.mirrors!.params });
+    b.host.handle({ t: 'step', n: 20 });
+    const builtin = [...(b.last('frame') as Frame).data.alive];
+
+    expect(custom).toEqual(builtin);
   });
 
   it('play advances at the requested tick rate', () => {
