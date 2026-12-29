@@ -4,6 +4,7 @@ dist/
 .next-turbo/
 out/
 .venv/
+__pycache__/
 *.db
 *.tsbuildinfo
 .DS_Store
