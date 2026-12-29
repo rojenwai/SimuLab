@@ -2,17 +2,30 @@
 
 **Created by [Rojen Wairokpam](https://github.com/rojenwai)**
 
-A universal rule-based simulation sandbox. Not an algorithm visualizer — a generic engine in which
-cellular automata, flocking agents, graph search, and CPU schedulers are all *the same program shape*,
-expressed as data.
+**Write a few rules and watch a world run in your browser.**
+
+### [▶ Try the live demo](https://simulab-sandbox.vercel.app) — nothing to install
+
+[![Live demo](https://img.shields.io/badge/live_demo-open-38bdf8)](https://simulab-sandbox.vercel.app) [![CI](https://github.com/rojenwai/SimuLab/actions/workflows/ci.yml/badge.svg)](https://github.com/rojenwai/SimuLab/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 
 <p align="center">
-  <img src="images/build-your-own.png" width="100%" alt="The Build tab: about twenty lines of rules on the left, and the colourful spiral pattern they produce on the right" />
+  <a href="https://simulab-sandbox.vercel.app"><img src="images/demo.gif" width="100%" alt="SimuLab running a forest fire, flocking agents, A* search and a disease outbreak, one after another" /></a>
 </p>
 
+- **21 ready-made simulations:** Game of Life, forest fire, disease spread, flocking, A\*, Dijkstra, CPU schedulers, traffic, packet routing and more
+- **Build your own** in about twenty lines, with mistakes flagged as you type
+- **Rewind to any moment** and replay it exactly
+- **One engine for all of it.** Cellular automata, flocking agents, graph search and CPU schedulers are *the same program shape*, expressed as data
+
+If SimuLab is useful or fun, a star helps other people find it.
+
+## Run it locally
+
 ```bash
+git clone https://github.com/rojenwai/SimuLab.git
+cd SimuLab
 npm install
-npm test              # 289 tests
+npm test              # 291 tests
 npm run dev           # http://localhost:3000   (webpack -> .next)
 npm run dev:turbo     # http://localhost:3000   (turbopack -> .next-turbo)
 npm run clean         # wipe both build dirs
@@ -28,6 +41,10 @@ Apache 2.0 licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Do
 ## Screenshots
 
 Four very different simulations, all running on the same engine.
+
+<p align="center">
+  <img src="images/build-your-own.png" width="100%" alt="The Build tab: about twenty lines of rules on the left, and the colourful spiral pattern they produce on the right" />
+</p>
 
 | Disease spread | Rule 110 |
 |:---:|:---:|
@@ -176,6 +193,9 @@ every compile and restarts a wedged worker.
 `apps/api` is FastAPI + SQLite (no Docker, no Postgres — neither is installed here, and neither is
 needed at this size). Save, browse, and fork.
 
+The live demo does not host the gallery, so that tab is only available when you run SimuLab yourself.
+For your own production build, set `NEXT_PUBLIC_API_URL` to the address of your API.
+
 There is no account system. The browser mints one opaque owner token; possession of it authorises
 editing. Only its SHA-256 is stored, so a database dump grants nobody rights. A stranger editing
 your simulation gets **403, not 404** — the resource exists, they just don't hold its token; they
@@ -244,7 +264,7 @@ apps/api              FastAPI + SQLite gallery
 
 ## Verification
 
-289 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
+291 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
 
 - **Template equivalence.** Each mirroring template is compiled from DSL source and run beside its
   TypeScript scenario, comparing state hashes at every tick. Drift is a test failure.
@@ -344,6 +364,16 @@ passed. Since Next 16 makes Turbopack the default, that would have become the de
 `moduleResolution: "bundler"` resolves extensionless imports under TypeScript, vitest, webpack and
 Turbopack alike, so the specifiers changed and both config hacks were deleted. The tradeoff: these
 packages can no longer be consumed by raw Node ESM without a bundler, which nothing does.
+
+## Contributing
+
+New simulations, fixes and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or a
+[good first issue](https://github.com/rojenwai/SimuLab/labels/good%20first%20issue).
+
+## More from the same author
+
+- [Astralis](https://github.com/rojenwai/Astralis): real cosmic events turned into live art and music
+- [CompanyOS](https://github.com/rojenwai/CompanyOS): an open-source operating system for AI-native companies
 
 ## Credits
 

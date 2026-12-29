@@ -13,7 +13,9 @@ import type { CustomSpec } from '@simulab/engine';
  * the Build tab keeps working against localStorage.
  */
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
+// A deployed build with no API configured must never call the visitor's own localhost.
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8000');
 
 const TOKEN_KEY = 'simulab:owner-token';
 
@@ -57,6 +59,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!API_BASE) {
+    throw new ApiError('The gallery is not hosted on this site. Run SimuLab locally to save and share simulations.', 0);
+  }
+
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
