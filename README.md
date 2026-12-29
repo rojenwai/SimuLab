@@ -23,7 +23,7 @@ npm run api           # http://localhost:8000
 npm run api:test      # 24 tests
 ```
 
-MIT licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Docker, no Rust.
+Apache 2.0 licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Docker, no Rust.
 
 ## Screenshots
 
@@ -351,4 +351,4 @@ SimuLab was created, designed and built by [Rojen Wairokpam](https://github.com/
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Apache 2.0. If you share or build on it, keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) files, which credit the original author.
