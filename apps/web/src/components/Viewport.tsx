@@ -104,7 +104,7 @@ export function Viewport({
         onContextMenu={(e) => e.preventDefault()}
         className="block cursor-crosshair"
       />
-      <div className="pointer-events-none absolute bottom-2 left-2 flex gap-3 rounded bg-black/50 px-2 py-1 font-mono text-[10px] text-slate-400">
+      <div className="pointer-events-none absolute bottom-2 left-2 hidden gap-3 rounded bg-black/50 px-2 py-1 font-mono text-[10px] text-slate-400 lg:flex">
         <span>zoom {cam.zoom.toFixed(2)}×</span>
         <span>click: inspect</span>
         <span>shift+drag / middle-drag: pan</span>

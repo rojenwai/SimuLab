@@ -159,12 +159,20 @@ export default function Studio() {
         <h1 className="text-sm font-semibold tracking-tight">
           Simu<span className="text-sky-400">Lab</span>
         </h1>
-        <span className="text-[11px] text-slate-600">universal rule-based simulation sandbox</span>
-        <span className="ml-auto font-mono text-[11px] text-slate-500">
+        <span className="hidden text-[11px] text-slate-600 lg:inline">universal rule-based simulation sandbox</span>
+        <span className="ml-auto hidden font-mono text-[11px] text-slate-500 lg:inline">
           {loaded?.custom && <span className="mr-2 rounded bg-violet-500/15 px-1.5 py-0.5 text-violet-300">custom</span>}
           {loaded?.scheduler === 'event' ? 'discrete-event' : 'tick-based'} · {loaded?.componentNames.length ?? 0}{' '}
           components · {loaded?.ruleIds.length ?? 0} rules
         </span>
+        <a
+          href="https://github.com/rojenwai/SimuLab"
+          target="_blank"
+          rel="noreferrer"
+          className="ml-auto rounded border border-edge px-2 py-1 text-[11px] text-slate-300 hover:bg-[#1a2233] lg:ml-0"
+        >
+          Star on GitHub
+        </a>
       </header>
 
       {(error || notice) && (
@@ -186,8 +194,13 @@ export default function Studio() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
-        <aside className={`${tab === 'build' ? 'w-[34rem]' : 'w-60'} flex shrink-0 flex-col border-r border-edge bg-panel`}>
+      {/* Below lg the three columns stack, simulation first, and the page scrolls. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        <aside
+          className={`${
+            tab === 'build' ? 'h-[80vh] lg:h-auto lg:w-[34rem]' : 'lg:w-60'
+          } order-2 flex w-full shrink-0 flex-col border-edge bg-panel lg:order-none lg:border-r`}
+        >
           <nav className="flex shrink-0 border-b border-edge">
             {tabs.map((t) => (
               <button
@@ -242,7 +255,7 @@ export default function Studio() {
           )}
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="order-1 flex h-[70vh] min-w-0 shrink-0 flex-col lg:order-none lg:h-auto lg:flex-1 lg:shrink">
           <div className="border-b border-edge bg-panel px-4 py-2">
             <h2 className="text-xs font-medium text-slate-200">{title}</h2>
             <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{blurb}</p>
@@ -255,7 +268,7 @@ export default function Studio() {
           <Controls frame={frame} send={send} speed={speed} setSpeed={setSpeed} />
         </div>
 
-        <aside className="w-72 shrink-0 overflow-y-auto border-l border-edge bg-panel">
+        <aside className="order-3 w-full shrink-0 border-edge bg-panel lg:order-none lg:w-72 lg:overflow-y-auto lg:border-l">
           <Panel title="Live Analytics">
             <div className="grid grid-cols-2 gap-1.5">
               <Stat label="Entities" value={(m?.entities ?? 0).toLocaleString()} />

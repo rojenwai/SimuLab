@@ -61,7 +61,9 @@ export function Controls({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
+      // The code editor is a contenteditable element, not an input.
+      const el = e.target as HTMLElement;
+      if (el.isContentEditable || el.matches?.('input, textarea, select')) return;
       switch (e.key) {
         case ' ':
           e.preventDefault();
@@ -86,7 +88,7 @@ export function Controls({
 
   return (
     <div className="flex flex-col gap-2 border-t border-edge bg-panel px-3 py-2">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Btn onClick={() => send({ t: 'reset' })} title="Reset (R)">
           ⟲
         </Btn>
