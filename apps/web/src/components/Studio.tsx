@@ -24,6 +24,11 @@ export default function Studio() {
     initialParams,
   );
 
+  // Runs after useSimulation's own mount effect, so the first load is already queued.
+  useEffect(() => {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) send({ t: 'play' });
+  }, [send]);
+
   const [tab, setTab] = useState<Tab>('scenarios');
   const [scenarioId, setScenarioId] = useState(DEFAULT_SCENARIO);
   const [params, setParams] = useState<Record<string, number>>(initialParams);
