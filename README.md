@@ -1,12 +1,18 @@
 # SimuLab
 
+**Created by [Rojen Wairokpam](https://github.com/rojenwai)**
+
 A universal rule-based simulation sandbox. Not an algorithm visualizer — a generic engine in which
 cellular automata, flocking agents, graph search, and CPU schedulers are all *the same program shape*,
 expressed as data.
 
+<p align="center">
+  <img src="images/build-your-own.png" width="100%" alt="The Build tab: about twenty lines of rules on the left, and the colourful spiral pattern they produce on the right" />
+</p>
+
 ```bash
 npm install
-npm test              # 178 tests
+npm test              # 289 tests
 npm run dev           # http://localhost:3000   (webpack -> .next)
 npm run dev:turbo     # http://localhost:3000   (turbopack -> .next-turbo)
 npm run clean         # wipe both build dirs
@@ -18,6 +24,16 @@ npm run api:test      # 24 tests
 ```
 
 MIT licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Docker, no Rust.
+
+## Screenshots
+
+Four very different simulations, all running on the same engine.
+
+| Disease spread | Rule 110 |
+|:---:|:---:|
+| <img src="images/disease-spread.png" alt="An infection spreading outward, with a red edge around a green recovered area" /> | <img src="images/rule-110.png" alt="Rule 110 drawing a yellow triangular pattern line by line" /> |
+| **A\* search** | **Forest fire** |
+| <img src="images/a-star-search.png" alt="A* exploring a grid from the top left towards the goal at the bottom right" /> | <img src="images/forest-fire.png" alt="A green forest with red fires burning through it" /> |
 
 ## Plugin architecture
 
@@ -228,7 +244,7 @@ apps/api              FastAPI + SQLite gallery
 
 ## Verification
 
-178 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
+289 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
 
 - **Template equivalence.** Each mirroring template is compiled from DSL source and run beside its
   TypeScript scenario, comparing state hashes at every tick. Drift is a test failure.
@@ -328,6 +344,10 @@ passed. Since Next 16 makes Turbopack the default, that would have become the de
 `moduleResolution: "bundler"` resolves extensionless imports under TypeScript, vitest, webpack and
 Turbopack alike, so the specifiers changed and both config hacks were deleted. The tradeoff: these
 packages can no longer be consumed by raw Node ESM without a bundler, which nothing does.
+
+## Credits
+
+SimuLab was created, designed and built by [Rojen Wairokpam](https://github.com/rojenwai).
 
 ## License
 
