@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomSpec } from '@simulab/engine';
-import { defaults, getScenario, scenarios } from '@simulab/scenarios';
+import { defaults, getScenario } from '@simulab/scenarios';
 import { BuildPanel } from '@/components/BuildPanel';
 import { Chart, type Series } from '@/components/Chart';
 import { Controls } from '@/components/Controls';
@@ -218,7 +218,7 @@ export default function Studio() {
           {tab === 'scenarios' && (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <Panel title="Scenarios">
-                <ScenarioPicker scenarios={scenarios} currentId={scenarioId} onSelect={selectScenario} />
+                <ScenarioPicker currentId={scenarioId} onSelect={selectScenario} />
               </Panel>
               <Panel title="Parameters">
                 <ParamPanel

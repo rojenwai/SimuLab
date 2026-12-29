@@ -1,7 +1,7 @@
 'use client';
 
 import type { Diagnostic } from '@simulab/engine';
-import type { ParamSpec, Scenario } from '@simulab/scenarios';
+import { builtinPlugins, type ParamSpec } from '@simulab/scenarios';
 import type { Frame, Inspection, Loaded } from '@/sim/protocol';
 
 export function Panel({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
@@ -26,43 +26,32 @@ export function Stat({ label, value, hint }: { label: string; value: string | nu
 }
 
 export function ScenarioPicker({
-  scenarios,
   currentId,
   onSelect,
 }: {
-  scenarios: Scenario[];
   currentId: string;
   onSelect: (id: string) => void;
 }) {
-  const families: { key: Scenario['family']; label: string }[] = [
-    { key: 'ca', label: 'Cellular Automata' },
-    { key: 'agents', label: 'Agent-Based' },
-    { key: 'graph', label: 'Graph Algorithms' },
-    { key: 'scheduling', label: 'Scheduling & Queues' },
-  ];
-
   return (
     <div className="space-y-3">
-      {families.map((f) => (
-        <div key={f.key}>
-          <div className="mb-1 text-[10px] uppercase tracking-wider text-slate-600">{f.label}</div>
+      {builtinPlugins.map((plugin) => (
+        <div key={plugin.id}>
+          <div className="mb-1 text-[10px] uppercase tracking-wider text-slate-600">{plugin.name}</div>
           <div className="space-y-0.5">
-            {scenarios
-              .filter((s) => s.family === f.key)
-              .map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => onSelect(s.id)}
-                  title={s.description}
-                  className={`w-full truncate rounded px-2 py-1 text-left text-xs transition-colors ${
-                    s.id === currentId
-                      ? 'bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-500/40'
-                      : 'text-slate-300 hover:bg-[#161d2c]'
-                  }`}
-                >
-                  {s.name}
-                </button>
-              ))}
+            {plugin.scenarios?.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => onSelect(s.id)}
+                title={s.description}
+                className={`w-full truncate rounded px-2 py-1 text-left text-xs transition-colors ${
+                  s.id === currentId
+                    ? 'bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-500/40'
+                    : 'text-slate-300 hover:bg-[#161d2c]'
+                }`}
+              >
+                {s.name}
+              </button>
+            ))}
           </div>
         </div>
       ))}
