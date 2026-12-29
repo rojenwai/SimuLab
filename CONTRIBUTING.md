@@ -7,8 +7,8 @@ Thanks for helping. Small pull requests are the easiest to review and the quicke
 You need Node 20 or newer.
 
 ```bash
-git clone https://github.com/rojenwai/SimuLab.git
-cd SimuLab
+git clone https://github.com/rojenwai/simulab-sandbox.git
+cd simulab-sandbox
 npm install
 npm run dev        # http://localhost:3000
 ```

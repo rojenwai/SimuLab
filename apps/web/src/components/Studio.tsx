@@ -166,7 +166,7 @@ export default function Studio() {
           components · {loaded?.ruleIds.length ?? 0} rules
         </span>
         <a
-          href="https://github.com/rojenwai/SimuLab"
+          href="https://github.com/rojenwai/simulab-sandbox"
           target="_blank"
           rel="noreferrer"
           className="ml-auto rounded border border-edge px-2 py-1 text-[11px] text-slate-300 hover:bg-[#1a2233] lg:ml-0"

@@ -6,7 +6,7 @@
 
 ### [▶ Try the live demo](https://simulab-sandbox.vercel.app) — nothing to install
 
-[![Live demo](https://img.shields.io/badge/live_demo-open-38bdf8)](https://simulab-sandbox.vercel.app) [![CI](https://github.com/rojenwai/SimuLab/actions/workflows/ci.yml/badge.svg)](https://github.com/rojenwai/SimuLab/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
+[![Live demo](https://img.shields.io/badge/live_demo-open-38bdf8)](https://simulab-sandbox.vercel.app) [![CI](https://github.com/rojenwai/simulab-sandbox/actions/workflows/ci.yml/badge.svg)](https://github.com/rojenwai/simulab-sandbox/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 
 <p align="center">
   <a href="https://simulab-sandbox.vercel.app"><img src="images/demo.gif" width="100%" alt="SimuLab running a forest fire, flocking agents, A* search and a disease outbreak, one after another" /></a>
@@ -22,8 +22,8 @@ If SimuLab is useful or fun, a star helps other people find it.
 ## Run it locally
 
 ```bash
-git clone https://github.com/rojenwai/SimuLab.git
-cd SimuLab
+git clone https://github.com/rojenwai/simulab-sandbox.git
+cd simulab-sandbox
 npm install
 npm test              # 291 tests
 npm run dev           # http://localhost:3000   (webpack -> .next)
@@ -368,11 +368,11 @@ packages can no longer be consumed by raw Node ESM without a bundler, which noth
 ## Contributing
 
 New simulations, fixes and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or a
-[good first issue](https://github.com/rojenwai/SimuLab/labels/good%20first%20issue).
+[good first issue](https://github.com/rojenwai/simulab-sandbox/labels/good%20first%20issue).
 
 ## More from the same author
 
-- [Astralis](https://github.com/rojenwai/Astralis): real cosmic events turned into live art and music
+- [Astralis](https://github.com/rojenwai/astralis-universe): real cosmic events turned into live art and music
 - [CompanyOS](https://github.com/rojenwai/CompanyOS): an open-source operating system for AI-native companies
 
 ## Credits
