@@ -25,7 +25,7 @@ If SimuLab is useful or fun, a star helps other people find it.
 git clone https://github.com/rojenwai/simulab-sandbox.git
 cd simulab-sandbox
 npm install
-npm test              # 291 tests
+npm test              # 300 tests
 npm run dev           # http://localhost:3000   (webpack -> .next)
 npm run dev:turbo     # http://localhost:3000   (turbopack -> .next-turbo)
 npm run clean         # wipe both build dirs
@@ -36,7 +36,8 @@ npm run api           # http://localhost:8000
 npm run api:test      # 24 tests
 ```
 
-Apache 2.0 licensed. Requires Node 20+ and, for the gallery, Python 3.11+. No Docker, no Rust.
+Apache 2.0 licensed. Requires Node 20+ and, for the gallery, Python 3.11+
+(`python` on Windows, `python3` on macOS and Linux). No Docker, no Rust.
 
 ## Screenshots
 
@@ -264,7 +265,7 @@ apps/api              FastAPI + SQLite gallery
 
 ## Verification
 
-291 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
+300 TypeScript tests + 24 Python tests. The ones that matter are the ones that could actually fail:
 
 - **Template equivalence.** Each mirroring template is compiled from DSL source and run beside its
   TypeScript scenario, comparing state hashes at every tick. Drift is a test failure.
